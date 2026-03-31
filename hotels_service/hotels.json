@@ -1,0 +1,279 @@
+[
+    {
+        "id": "HTL001",
+        "name": "The Grand Manhattan",
+        "location": "Times Square",
+        "city": "New York",
+        "star_rating": 5,
+        "price_per_night": 450,
+        "amenities": [
+            "pool",
+            "spa",
+            "gym",
+            "restaurant",
+            "bar",
+            "room service",
+            "concierge"
+        ],
+        "rating": 4.8,
+        "review_count": 2847,
+        "room_types": ["standard", "deluxe", "suite", "penthouse"]
+    },
+    {
+        "id": "HTL002",
+        "name": "Midtown Budget Inn",
+        "location": "Midtown",
+        "city": "New York",
+        "star_rating": 2,
+        "price_per_night": 89,
+        "amenities": ["wifi", "breakfast"],
+        "rating": 3.5,
+        "review_count": 1243,
+        "room_types": ["standard", "double"]
+    },
+    {
+        "id": "HTL003",
+        "name": "Chelsea Boutique Hotel",
+        "location": "Chelsea",
+        "city": "New York",
+        "star_rating": 4,
+        "price_per_night": 275,
+        "amenities": ["gym", "restaurant", "bar", "wifi", "room service"],
+        "rating": 4.5,
+        "review_count": 892,
+        "room_types": ["standard", "deluxe", "suite"]
+    },
+    {
+        "id": "HTL004",
+        "name": "SoHo Luxury Suites",
+        "location": "SoHo",
+        "city": "New York",
+        "star_rating": 5,
+        "price_per_night": 599,
+        "amenities": [
+            "spa",
+            "gym",
+            "restaurant",
+            "bar",
+            "room service",
+            "concierge",
+            "valet"
+        ],
+        "rating": 4.9,
+        "review_count": 567,
+        "room_types": ["suite", "penthouse"]
+    },
+    {
+        "id": "HTL005",
+        "name": "Brooklyn Bridge Hotel",
+        "location": "DUMBO",
+        "city": "New York",
+        "star_rating": 4,
+        "price_per_night": 320,
+        "amenities": ["gym", "restaurant", "bar", "wifi", "rooftop"],
+        "rating": 4.6,
+        "review_count": 1456,
+        "room_types": ["standard", "deluxe", "suite"]
+    },
+    {
+        "id": "HTL006",
+        "name": "Hollywood Glamour Hotel",
+        "location": "Hollywood",
+        "city": "Los Angeles",
+        "star_rating": 5,
+        "price_per_night": 425,
+        "amenities": ["pool", "spa", "gym", "restaurant", "bar", "valet"],
+        "rating": 4.7,
+        "review_count": 2103,
+        "room_types": ["standard", "deluxe", "suite", "bungalow"]
+    },
+    {
+        "id": "HTL007",
+        "name": "Santa Monica Beach Resort",
+        "location": "Santa Monica",
+        "city": "Los Angeles",
+        "star_rating": 4,
+        "price_per_night": 350,
+        "amenities": [
+            "pool",
+            "beach access",
+            "gym",
+            "restaurant",
+            "bar",
+            "spa"
+        ],
+        "rating": 4.6,
+        "review_count": 1876,
+        "room_types": ["ocean view", "garden view", "suite"]
+    },
+    {
+        "id": "HTL008",
+        "name": "Downtown LA Budget Stay",
+        "location": "Downtown",
+        "city": "Los Angeles",
+        "star_rating": 2,
+        "price_per_night": 75,
+        "amenities": ["wifi", "parking"],
+        "rating": 3.2,
+        "review_count": 654,
+        "room_types": ["standard", "double"]
+    },
+    {
+        "id": "HTL009",
+        "name": "Beverly Hills Palace",
+        "location": "Beverly Hills",
+        "city": "Los Angeles",
+        "star_rating": 5,
+        "price_per_night": 850,
+        "amenities": [
+            "pool",
+            "spa",
+            "gym",
+            "restaurant",
+            "bar",
+            "concierge",
+            "valet",
+            "butler service"
+        ],
+        "rating": 4.9,
+        "review_count": 432,
+        "room_types": ["deluxe", "suite", "villa"]
+    },
+    {
+        "id": "HTL010",
+        "name": "Magnificent Mile Hotel",
+        "location": "Magnificent Mile",
+        "city": "Chicago",
+        "star_rating": 4,
+        "price_per_night": 289,
+        "amenities": ["gym", "restaurant", "bar", "spa", "room service"],
+        "rating": 4.4,
+        "review_count": 1567,
+        "room_types": ["standard", "deluxe", "suite"]
+    },
+    {
+        "id": "HTL011",
+        "name": "Chicago Loop Inn",
+        "location": "The Loop",
+        "city": "Chicago",
+        "star_rating": 3,
+        "price_per_night": 145,
+        "amenities": ["gym", "wifi", "breakfast"],
+        "rating": 4.0,
+        "review_count": 892,
+        "room_types": ["standard", "deluxe"]
+    },
+    {
+        "id": "HTL012",
+        "name": "Miami Beach Resort",
+        "location": "South Beach",
+        "city": "Miami",
+        "star_rating": 5,
+        "price_per_night": 475,
+        "amenities": [
+            "pool",
+            "beach access",
+            "spa",
+            "gym",
+            "restaurant",
+            "bar",
+            "nightclub"
+        ],
+        "rating": 4.7,
+        "review_count": 3214,
+        "room_types": ["ocean view", "suite", "penthouse"]
+    },
+    {
+        "rating": 5,
+        "amenities": ["WiFi", "Pool", "Spa", "Restaurant", "Gym"],
+        "id": "HT101",
+        "name": "The St. Regis San Francisco",
+        "price_per_night": 450,
+        "available_rooms": 15,
+        "city": "San Francisco",
+        "address": "125 3rd Street"
+    },
+    {
+        "rating": 4,
+        "amenities": ["WiFi", "Pool", "Restaurant", "Gym"],
+        "id": "HT102",
+        "name": "Hotel Nikko San Francisco",
+        "price_per_night": 220,
+        "available_rooms": 32,
+        "city": "San Francisco",
+        "address": "222 Mason Street"
+    },
+    {
+        "rating": 4,
+        "amenities": ["WiFi", "Restaurant", "Gym", "Parking"],
+        "id": "HT103",
+        "name": "Marriott Union Square",
+        "price_per_night": 195,
+        "available_rooms": 45,
+        "city": "San Francisco",
+        "address": "480 Sutter Street"
+    },
+    {
+        "rating": 3,
+        "amenities": ["WiFi", "Parking", "Breakfast"],
+        "id": "HT104",
+        "name": "Holiday Inn Fisherman\u0027s Wharf",
+        "price_per_night": 145,
+        "available_rooms": 28,
+        "city": "San Francisco",
+        "address": "1300 Columbus Avenue"
+    },
+    {
+        "rating": 4,
+        "amenities": ["WiFi", "Restaurant", "Gym", "Spa"],
+        "id": "HT105",
+        "name": "Hyatt Regency San Francisco",
+        "price_per_night": 280,
+        "available_rooms": 50,
+        "city": "San Francisco",
+        "address": "5 Embarcadero Center"
+    },
+    {
+        "id": "HTL013",
+        "name": "The Brown Palace Hotel",
+        "location": "Downtown",
+        "city": "Denver",
+        "star_rating": 5,
+        "price_per_night": 395,
+        "amenities": [
+            "spa",
+            "gym",
+            "restaurant",
+            "bar",
+            "concierge",
+            "historic"
+        ],
+        "rating": 4.8,
+        "review_count": 2156,
+        "room_types": ["standard", "deluxe", "suite"]
+    },
+    {
+        "id": "HTL014",
+        "name": "Denver Marriott City Center",
+        "location": "Downtown",
+        "city": "Denver",
+        "star_rating": 4,
+        "price_per_night": 189,
+        "amenities": ["gym", "restaurant", "wifi", "pool"],
+        "rating": 4.3,
+        "review_count": 1432,
+        "room_types": ["standard", "deluxe"]
+    },
+    {
+        "id": "HTL015",
+        "name": "Budget Inn Denver Airport",
+        "location": "Airport Area",
+        "city": "Denver",
+        "star_rating": 2,
+        "price_per_night": 69,
+        "amenities": ["wifi", "parking", "shuttle"],
+        "rating": 3.4,
+        "review_count": 567,
+        "room_types": ["standard", "double"]
+    }
+]

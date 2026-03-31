@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --dur: 160ms;
+}
+
+html,
+body {
+    height: 100%;
+    background: theme("colors.paper");
+    color: theme("colors.ink");
+}
+
+/* Focus ring utility */
+.focus-ring:focus-visible {
+    outline: none;
+    @apply ring-2 ring-primary ring-offset-2 ring-offset-paper;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Custom scrollbar */
+.scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 13, 14, 0.15) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(11, 13, 14, 0.15);
+    border-radius: 9999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: rgba(11, 13, 14, 0.25);
+}
+
+/* Skeleton shimmer */
+.skeleton-shimmer {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.6),
+        transparent
+    );
+    background-size: 468px 100%;
+    @apply animate-shimmer;
+}

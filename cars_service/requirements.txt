@@ -1,0 +1,22 @@
+# A2A SDK with HTTP server dependencies
+a2a-sdk[http-server]>=0.2.5
+
+# Server
+uvicorn>=0.34.0
+httpx>=0.26.0
+
+# CrewAI Framework
+crewai>=0.67.0
+crewai-tools>=0.14.0
+
+# LangChain (required by CrewAI)
+langchain>=0.1.0
+langchain-openai>=0.0.5
+langchain-core>=0.1.22
+
+# OpenAI LLM
+openai>=1.12.0
+
+# Utilities
+pydantic>=2.5.3
+python-dotenv>=1.0.0
