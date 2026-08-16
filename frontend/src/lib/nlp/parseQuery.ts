@@ -193,15 +193,23 @@ export function parseQuery(query: string): ParseResult {
         entities.push({ ...carType, position: position++ });
     }
 
-    // Check if we have minimum required fields
-    const isComplete = !!(origin && destination && departDate && passengers);
-
     return {
         entities,
         clarifications,
         rawQuery: query,
-        isComplete,
+        isComplete: hasOriginAndDestination(entities),
     };
+}
+
+/** Search is allowed with origin + destination; dates are optional. */
+export function hasOriginAndDestination(entities: Entity[]): boolean {
+    const hasOrigin = entities.some(
+        (entity) => entity.type === "origin" && entity.value.trim(),
+    );
+    const hasDestination = entities.some(
+        (entity) => entity.type === "destination" && entity.value.trim(),
+    );
+    return hasOrigin && hasDestination;
 }
 
 function extractOrigin(query: string): Entity | null {

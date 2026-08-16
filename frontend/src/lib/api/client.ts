@@ -9,7 +9,7 @@ import type {
 import { parseOrchestratorResponse } from "./parseResponse";
 
 const API_BASE = "/api";
-const REQUEST_TIMEOUT = 60000; // 60 seconds for CrewAI operations
+const REQUEST_TIMEOUT = 90_000;
 const MAX_RETRIES = 2;
 
 function generateId(): string {
@@ -98,7 +98,6 @@ class A2AClient {
                     );
                 }
 
-                // Retry on network errors
                 if (
                     retries > 0 &&
                     (error.message.includes("fetch") ||
@@ -120,33 +119,29 @@ class A2AClient {
     }
 
     async search(params: SearchParams): Promise<TravelSearchResults> {
-        const query = buildSearchQuery(params);
-
         const message: A2AMessage = {
             role: "user",
             messageId: generateId(),
             parts: [
                 {
                     kind: "text",
-                    text: query,
+                    text: JSON.stringify(buildSearchPayload(params)),
                 },
             ],
         };
 
         const result = await this.sendMessage(message);
-        console.log("[A2A] Received result:", result);
-
-        // A2A SDK returns the message directly (not in a messages array)
         const textPart = result.parts?.find((p) => p.kind === "text");
         const rawResponse = textPart && "text" in textPart ? textPart.text : "";
-        console.log("[A2A] Raw response:", rawResponse);
 
-        return parseOrchestratorResponse(rawResponse);
+        return parseOrchestratorResponse(rawResponse, {
+            departureDate: params.departureDate,
+            returnDate: params.returnDate,
+        });
     }
 
     async healthCheck(): Promise<boolean> {
         try {
-            // Try to fetch the agent card
             const response = await fetch("/.well-known/agent-card.json", {
                 signal: AbortSignal.timeout(3000),
             });
@@ -188,38 +183,34 @@ export class A2AError extends Error {
     }
 }
 
-function buildSearchQuery(params: SearchParams): string {
-    const parts: string[] = [];
+/** Frozen JSON envelope sent as A2A message text. Dates omitted if unknown. */
+export function buildSearchPayload(
+    params: SearchParams,
+): Record<string, unknown> {
+    const payload: Record<string, unknown> = {
+        origin: params.origin,
+        destination: params.destination,
+        passengers: params.passengers,
+        cabinClass: params.cabinClass ?? "economy",
+        rawQuery: params.rawQuery ?? "",
+    };
 
-    parts.push(
-        `I want to travel from ${params.origin} to ${params.destination}.`,
-    );
-    parts.push(`Departure date: ${params.departureDate}.`);
-
+    if (params.departureDate) {
+        payload.departureDate = params.departureDate;
+    }
     if (params.returnDate) {
-        parts.push(`Return date: ${params.returnDate}.`);
+        payload.returnDate = params.returnDate;
     }
-
-    parts.push(`Number of travelers: ${params.passengers}.`);
-
-    if (params.cabinClass && params.cabinClass !== "economy") {
-        parts.push(`Preferred cabin class: ${params.cabinClass}.`);
+    if (params.hotelStyle) {
+        payload.hotelStyle = params.hotelStyle;
     }
-
-    if (params.hotelRooms && params.hotelRooms > 1) {
-        parts.push(`I need ${params.hotelRooms} hotel rooms.`);
-    }
-
     if (params.carType) {
-        parts.push(`I prefer a ${params.carType} car.`);
+        payload.carType = params.carType;
     }
 
-    parts.push("Please find me flights, hotels, and car rentals.");
-
-    return parts.join(" ");
+    return payload;
 }
 
-// Singleton instance
 export const a2aClient = new A2AClient();
 
 export default a2aClient;

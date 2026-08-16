@@ -1,28 +1,62 @@
-import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
 import { NoResultsState, SearchPromptState } from "@/components/EmptyState";
 import { ResultCard } from "@/components/ResultCard";
 import { cn } from "@/lib/utils/cn";
 import type { TravelSearchResults, SearchParams } from "@/lib/api";
+import {
+    fromResultsSearch,
+    loadSearchParams,
+    loadSearchResults,
+} from "@/features/search/searchSession";
+
+type ResultTab = "flights" | "hotels" | "cars";
 
 export default function ResultsPage() {
     const navigate = useNavigate();
+    const location = useLocation();
     const [results, setResults] = useState<TravelSearchResults | null>(null);
     const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
 
     useEffect(() => {
-        const storedResults = sessionStorage.getItem("searchResults");
-        const storedParams = sessionStorage.getItem("searchParams");
+        const storedResults = loadSearchResults();
+        const storedParams = loadSearchParams();
+        const fromUrl = fromResultsSearch(location.search);
 
         if (storedResults) {
-            setResults(JSON.parse(storedResults));
+            setResults(storedResults);
         }
+
         if (storedParams) {
-            setSearchParams(JSON.parse(storedParams));
+            setSearchParams({
+                ...storedParams,
+                origin: storedParams.origin || fromUrl.origin || "",
+                destination:
+                    storedParams.destination || fromUrl.destination || "",
+                departureDate:
+                    storedParams.departureDate || fromUrl.departureDate,
+                returnDate: storedParams.returnDate || fromUrl.returnDate,
+            });
+        } else if (fromUrl.origin && fromUrl.destination) {
+            setSearchParams({
+                origin: fromUrl.origin,
+                destination: fromUrl.destination,
+                departureDate: fromUrl.departureDate,
+                returnDate: fromUrl.returnDate,
+                passengers: 1,
+            });
         }
-    }, []);
+    }, [location.search]);
+
+    const defaultTab = useMemo<ResultTab>(() => {
+        if (!results) return "flights";
+        if (results.flights.length > 0) return "flights";
+        if (results.hotels.length > 0) return "hotels";
+        if (results.cars.length > 0) return "cars";
+        return "flights";
+    }, [results]);
 
     if (!results) {
         return (
@@ -37,9 +71,10 @@ export default function ResultsPage() {
         results.hotels.length > 0 ||
         results.cars.length > 0;
 
+    const dateLine = formatDateLine(searchParams);
+
     return (
         <div className="container py-8 max-w-4xl mx-auto">
-            {/* Header */}
             <header className="mb-8 animate-fadeUp">
                 <Link
                     to="/"
@@ -69,22 +104,25 @@ export default function ResultsPage() {
                             {searchParams.destination}
                         </h1>
                         <p className="text-ink/60 mt-2 text-lg">
-                            {searchParams.departureDate}
-                            {searchParams.returnDate && (
-                                <span className="mx-2">—</span>
+                            {dateLine && (
+                                <>
+                                    {dateLine}
+                                    <span className="mx-2">·</span>
+                                </>
                             )}
-                            {searchParams.returnDate}
-                            <span className="mx-2">·</span>
                             {searchParams.passengers} traveler
                             {searchParams.passengers > 1 ? "s" : ""}
                         </p>
                     </>
                 )}
+                <p className="text-sm text-ink/50 mt-3">
+                    Flight times are typical schedules, not inventory for a
+                    specific calendar day.
+                </p>
             </header>
 
-            {/* Results Tabs */}
             {hasResults ? (
-                <Tabs defaultValue="flights" className="animate-fadeUp">
+                <Tabs defaultValue={defaultTab} className="animate-fadeUp">
                     <TabsList className="mb-6">
                         <TabsTrigger value="flights" className="gap-2">
                             <span aria-hidden="true">✈️</span>
@@ -182,7 +220,14 @@ export default function ResultsPage() {
     );
 }
 
-/** Tab count badge */
+function formatDateLine(params: SearchParams | null): string {
+    if (!params) return "";
+    if (params.departureDate && params.returnDate) {
+        return `${params.departureDate} — ${params.returnDate}`;
+    }
+    return params.departureDate || params.returnDate || "";
+}
+
 function TabCount({ count }: { count: number }) {
     return (
         <span

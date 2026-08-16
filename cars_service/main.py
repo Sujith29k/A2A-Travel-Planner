@@ -28,7 +28,7 @@ def create_agent_card() -> AgentCard:
                 id="search_cars",
                 name="Search Cars",
                 description="Search for rental cars by location, dates, and vehicle type. Returns assessed options with scores and recommendations.",
-                tags=["cars", "rental", "travel", "booking"],
+                tags=["car", "cars", "rental", "travel", "booking"],
                 examples=[
                     "Find rental cars in Los Angeles",
                     "Search for SUV rentals in Miami",

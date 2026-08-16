@@ -27,11 +27,14 @@ export const useItineraryStore = create<ItineraryState>()(
 
             addItem: (item) => {
                 set((state) => {
-                    // Prevent duplicates
                     if (state.items.some((i) => i.id === item.id)) {
                         return state;
                     }
-                    return { items: [...state.items, item] };
+                    // One flight, one hotel, one car — adding replaces the same type
+                    const withoutSameType = state.items.filter(
+                        (existing) => existing.type !== item.type,
+                    );
+                    return { items: [...withoutSameType, item] };
                 });
             },
 

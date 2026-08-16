@@ -1,6 +1,11 @@
 import { useState, useCallback, useRef, useEffect, KeyboardEvent } from "react";
 import { cn } from "@/lib/utils/cn";
-import { parseQuery, type Entity, type ParseResult } from "@/lib/nlp";
+import {
+    parseQuery,
+    hasOriginAndDestination,
+    type Entity,
+    type ParseResult,
+} from "@/lib/nlp";
 import { ParseChipsBar } from "./ParseChipsBar";
 
 interface HeroNLPInputProps {
@@ -38,13 +43,19 @@ export function HeroNLPInput({ onSearch, isLoading }: HeroNLPInputProps) {
         };
     }, [query]);
 
+    const canSearch = Boolean(
+        parseResult && hasOriginAndDestination(parseResult.entities),
+    );
+
     const handleSearch = useCallback(() => {
-        if (!parseResult?.entities.length) return;
+        if (!parseResult || !hasOriginAndDestination(parseResult.entities)) {
+            return;
+        }
         onSearch(parseResult.entities, query);
     }, [parseResult, query, onSearch]);
 
     const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter" && parseResult?.isComplete) {
+        if (e.key === "Enter" && canSearch && !isLoading) {
             e.preventDefault();
             handleSearch();
         }
@@ -63,6 +74,7 @@ export function HeroNLPInput({ onSearch, isLoading }: HeroNLPInputProps) {
         setParseResult({
             ...parseResult,
             entities: updatedEntities,
+            isComplete: hasOriginAndDestination(updatedEntities),
             clarifications: parseResult.clarifications.filter(
                 (c) => c.entityType !== updatedEntities[index].type,
             ),
@@ -78,7 +90,7 @@ export function HeroNLPInput({ onSearch, isLoading }: HeroNLPInputProps) {
         setParseResult({
             ...parseResult,
             entities: updatedEntities,
-            isComplete: false,
+            isComplete: hasOriginAndDestination(updatedEntities),
         });
     };
 
@@ -142,9 +154,9 @@ export function HeroNLPInput({ onSearch, isLoading }: HeroNLPInputProps) {
                             {parseResult.entities
                                 .map((e) => ` ${e.type}: ${e.value}`)
                                 .join(",")}
-                            {parseResult.isComplete
+                            {hasOriginAndDestination(parseResult.entities)
                                 ? ". Ready to search."
-                                : ". Add more details for better results."}
+                                : ". Add origin and destination to search."}
                         </>
                     )}
                 </div>
@@ -153,17 +165,19 @@ export function HeroNLPInput({ onSearch, isLoading }: HeroNLPInputProps) {
                 {parseResult && parseResult.entities.length > 0 && (
                     <div className="mt-5 flex items-center justify-between">
                         <div className="text-sm text-muted">
-                            {parseResult.isComplete ? (
+                            {canSearch ? (
                                 <span className="text-teal">
                                     ✓ Ready to search
                                 </span>
                             ) : (
-                                <span>Add more details for better results</span>
+                                <span>
+                                    Origin and destination are required
+                                </span>
                             )}
                         </div>
                         <button
                             onClick={handleSearch}
-                            disabled={isLoading || !parseResult.entities.length}
+                            disabled={isLoading || !canSearch}
                             className={cn(
                                 "inline-flex items-center justify-center gap-2 rounded-md font-medium",
                                 "h-11 px-6 text-base",

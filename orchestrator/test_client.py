@@ -5,6 +5,7 @@ Tests the Travel Planner Orchestrator using the official A2A client.
 Run with: python test_client.py
 """
 import uuid
+import json
 import asyncio
 import httpx
 import warnings
@@ -25,6 +26,35 @@ from a2a.types import (
 )
 
 BASE_URL = "http://localhost:8000"
+
+
+def print_json_summary(text: str) -> None:
+    """Print per-category counts from the orchestrator JSON envelope."""
+    print("\n" + "-" * 50)
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        print(text)
+        print("-" * 50)
+        return
+
+    if not isinstance(data, dict) or not any(k in data for k in ("flights", "hotels", "cars")):
+        print(text)
+        print("-" * 50)
+        return
+
+    print("JSON envelope summary:")
+    for key in ("flights", "hotels", "cars"):
+        block = data.get(key) or {}
+        status = block.get("status", "missing")
+        count = len(block.get("results") or [])
+        line = f"  {key}: {status} ({count})"
+        if status == "error":
+            err = block.get("error", "")
+            if err:
+                line += f" — {err}"
+        print(line)
+    print("-" * 50)
 
 
 async def test_agent_card():
@@ -90,9 +120,7 @@ async def test_natural_language_trip(agent_card):
                 if hasattr(result, 'parts'):
                     for part in result.parts:
                         if hasattr(part, 'root') and hasattr(part.root, 'text'):
-                            print("\n" + "-" * 50)
-                            print(part.root.text)
-                            print("-" * 50)
+                            print_json_summary(part.root.text)
         except Exception as e:
             print(f"[ERROR] {e}")
 
@@ -134,9 +162,7 @@ async def test_specific_destination(agent_card):
                 if hasattr(result, 'parts'):
                     for part in result.parts:
                         if hasattr(part, 'root') and hasattr(part.root, 'text'):
-                            print("\n" + "-" * 50)
-                            print(part.root.text)
-                            print("-" * 50)
+                            print_json_summary(part.root.text)
         except Exception as e:
             print(f"[ERROR] {e}")
 

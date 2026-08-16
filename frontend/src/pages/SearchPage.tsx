@@ -1,9 +1,18 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { HeroNLPInput } from "@/components/HeroNLPInput";
 import { useSearch } from "@/features/search/useSearch";
+import {
+    saveSearchSession,
+    resultsPath,
+} from "@/features/search/searchSession";
 import { type Entity, entitiesToIntent } from "@/lib/nlp";
 import type { SearchParams } from "@/lib/api";
+
+const WAIT_LABELS = [
+    "Contacting the planner…",
+    "Searching flights, hotels, and cars…",
+];
 
 export default function SearchPage() {
     const navigate = useNavigate();
@@ -11,41 +20,31 @@ export default function SearchPage() {
 
     const handleSearch = useCallback(
         async (entities: Entity[], rawQuery: string) => {
-            console.log("[SearchPage] handleSearch called", {
-                entities,
-                rawQuery,
-            });
             const intent = entitiesToIntent(entities);
-            console.log("[SearchPage] Parsed intent:", intent);
+            if (!intent.origin || !intent.destination) {
+                return;
+            }
 
-            // Build search params from parsed entities
             const searchParams: SearchParams = {
-                origin: intent.origin || "",
-                destination: intent.destination || "",
-                departureDate:
-                    intent.departureDate ||
-                    new Date().toISOString().split("T")[0],
-                returnDate: intent.returnDate,
+                origin: intent.origin,
+                destination: intent.destination,
                 passengers: intent.passengers || 1,
                 cabinClass: intent.cabinClass,
-                hotelRooms: 1,
+                hotelStyle: intent.hotelStyle,
                 carType: intent.carType,
+                rawQuery,
             };
-            console.log("[SearchPage] Search params:", searchParams);
+            if (intent.departureDate) {
+                searchParams.departureDate = intent.departureDate;
+            }
+            if (intent.returnDate) {
+                searchParams.returnDate = intent.returnDate;
+            }
 
             try {
                 const results = await search(searchParams);
-                // Store results in sessionStorage for the results page
-                sessionStorage.setItem(
-                    "searchResults",
-                    JSON.stringify(results),
-                );
-                sessionStorage.setItem(
-                    "searchParams",
-                    JSON.stringify(searchParams),
-                );
-                sessionStorage.setItem("rawQuery", rawQuery);
-                navigate("/results");
+                saveSearchSession(results, searchParams, rawQuery);
+                navigate(resultsPath(searchParams));
             } catch {
                 // Error is handled in useSearch hook
             }
@@ -55,7 +54,6 @@ export default function SearchPage() {
 
     return (
         <div className="min-h-[calc(100vh-4rem)] flex flex-col">
-            {/* Hero Section */}
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
                 <div className="text-center mb-8 animate-fadeUp">
                     <h1 className="font-serif text-4xl md:text-5xl font-semibold text-ink mb-4">
@@ -67,27 +65,38 @@ export default function SearchPage() {
                     </p>
                 </div>
 
-                {/* NLP Input */}
                 <HeroNLPInput onSearch={handleSearch} isLoading={isLoading} />
 
-                {/* Loading overlay message */}
-                {isLoading && (
-                    <div className="mt-6 text-center animate-fadeUp">
-                        <p className="text-sm text-muted">
-                            Searching across providers... this may take up to a
-                            minute.
-                        </p>
-                    </div>
-                )}
+                <p className="mt-4 max-w-xl text-center text-xs text-muted">
+                    Mock inventory: flights JFK→LAX / MIA / SFO, ORD→LAX,
+                    BLR→SFO. Hotels and cars in NYC, LA, Chicago, Miami, SF,
+                    Denver.
+                </p>
+
+                {isLoading && <SearchWaitCopy />}
             </div>
 
-            {/* Footer hint */}
             <div className="pb-8 text-center">
                 <p className="text-sm text-muted">
                     Powered by{" "}
                     <span className="font-semibold">A2A Agent Protocol</span>
                 </p>
             </div>
+        </div>
+    );
+}
+
+function SearchWaitCopy() {
+    const [phase, setPhase] = useState(0);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setPhase(1), 2500);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    return (
+        <div className="mt-6 text-center animate-fadeUp">
+            <p className="text-sm text-muted">{WAIT_LABELS[phase]}</p>
         </div>
     );
 }

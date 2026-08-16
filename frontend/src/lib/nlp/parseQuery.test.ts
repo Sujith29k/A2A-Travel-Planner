@@ -216,18 +216,17 @@ describe("parseQuery", () => {
     });
 
     describe("isComplete flag", () => {
-        it("marks query as potentially complete with origin, destination, and date", () => {
-            const result = parseQuery("BLR to SFO next Friday");
-            // Should have origin, destination, and date
-            expect(
-                result.entities.find((e) => e.type === "origin"),
-            ).toBeDefined();
-            expect(
-                result.entities.find((e) => e.type === "destination"),
-            ).toBeDefined();
+        it("is complete with origin and destination only", () => {
+            const result = parseQuery("BLR to SFO");
+            expect(result.isComplete).toBe(true);
+        });
+
+        it("is complete without a departure date", () => {
+            const result = parseQuery("flight from LAX to JFK");
+            expect(result.isComplete).toBe(true);
             expect(
                 result.entities.find((e) => e.type === "departDate"),
-            ).toBeDefined();
+            ).toBeUndefined();
         });
 
         it("marks query as incomplete without required fields", () => {

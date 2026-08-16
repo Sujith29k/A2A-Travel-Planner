@@ -51,7 +51,11 @@ class CarsAgentExecutor(AgentExecutor):
             await event_queue.enqueue_event(new_agent_text_message(response_text))
             
         except Exception as e:
-            error_message = f"Error processing car search: {str(e)}"
+            error_message = json.dumps({
+                "status": "error",
+                "error": f"Error processing car search: {str(e)}",
+                "results": [],
+            })
             await event_queue.enqueue_event(new_agent_text_message(error_message))
 
     async def cancel(self, context, event_queue: EventQueue) -> None:
@@ -67,36 +71,9 @@ class CarsAgentExecutor(AgentExecutor):
         return ""
 
     def _format_response(self, result: dict) -> str:
-        """Format the car search result as a readable response."""
-        if result.get("status") == "error":
-            return f"Error: {result.get('error', 'Unknown error')}"
-        
-        cars = result.get("results", [])
-        reasoning = result.get("reasoning", "")
-        
-        if not cars:
-            return f"No cars found.\n\n{reasoning}"
-        
-        # Build a formatted response
-        lines = [f"Found {len(cars)} rental car(s):\n"]
-        
-        for i, car in enumerate(cars[:5], 1):  # Show top 5
-            recommended = " [RECOMMENDED]" if car.get("recommended") else ""
-            lines.append(
-                f"{i}. {car.get('company', 'Unknown')} - {car.get('vehicle_type', 'Unknown')}{recommended}\n"
-                f"   Model: {car.get('model', 'N/A')}\n"
-                f"   Price: ${car.get('price_per_day', 0)}/day\n"
-                f"   Location: {car.get('location', 'N/A')}\n"
-                f"   Score: {car.get('score', 'N/A')}/10"
-            )
-            if car.get("assessment"):
-                lines.append(f"   Assessment: {car['assessment']}")
-            lines.append("")
-        
-        if reasoning:
-            lines.append(f"\n>> Reasoning: {reasoning}")
-        
-        # Include raw JSON for programmatic access
-        lines.append(f"\n---\nRaw JSON:\n{json.dumps(result, indent=2)}")
-        
-        return "\n".join(lines)
+        """Serialize the car search result as JSON (including error dicts)."""
+        if not isinstance(result, dict):
+            result = {"status": "error", "error": str(result), "results": []}
+        if result.get("status") == "error" and "results" not in result:
+            result = {**result, "results": []}
+        return json.dumps(result)

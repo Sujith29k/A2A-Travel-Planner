@@ -32,13 +32,15 @@ def log(msg: str, color: str = Colors.CYAN):
         print(f"{color}[Hotels]{Colors.END} {safe_msg}")
 
 
-class AgentState(TypedDict):
+class AgentState(TypedDict, total=False):
     """State that flows through the LangGraph workflow."""
     user_input: str
     parsed_request: Optional[Dict[str, Any]]
     raw_hotels: List[Dict[str, Any]]
     assessed_hotels: List[Dict[str, Any]]
-    final_response: str
+    top_recommendation: Any
+    reasoning: str
+    response: Optional[Dict[str, Any]]
 
 
 def load_hotels() -> List[Dict[str, Any]]:
@@ -48,75 +50,98 @@ def load_hotels() -> List[Dict[str, Any]]:
         return json.load(f)
 
 
-def parse_request(state: AgentState) -> AgentState:
-    """Parse the user's search request to extract parameters."""
-    log(f"{Colors.BOLD}Parsing request...{Colors.END}", Colors.CYAN)
-    user_input = state["user_input"].lower()
-    
-    # Simple parsing - extract location and preferences
-    parsed = {
-        "location": None,
-        "star_rating": None,
-        "max_price": None,
-        "amenities": []
-    }
-    
-    # Try to parse as JSON first
-    # Map airport codes to city names
+def _parse_nl_hotel_query(text: str, parsed: Dict[str, Any]) -> Dict[str, Any]:
+    """Fill missing hotel params from a natural-language snippet."""
+    user_input = (text or "").lower()
     airport_to_city = {
         "sfo": "San Francisco", "jfk": "New York", "lga": "New York", "ewr": "New York",
         "lax": "Los Angeles", "ord": "Chicago", "mia": "Miami", "bos": "Boston",
         "sea": "Seattle", "den": "Denver", "blr": "Bangalore", "del": "Delhi",
         "bom": "Mumbai", "cdg": "Paris", "lhr": "London", "nrt": "Tokyo", "hnd": "Tokyo"
     }
-    
-    try:
-        data = json.loads(state["user_input"])
-        parsed["location"] = data.get("location")
-        parsed["star_rating"] = data.get("star_rating")
-        parsed["max_price"] = data.get("max_price")
-        parsed["amenities"] = data.get("amenities", [])
-        
-        # Map airport code to city name if needed
-        if parsed["location"]:
-            location_lower = parsed["location"].lower()
-            if location_lower in airport_to_city:
-                parsed["location"] = airport_to_city[location_lower]
-    except json.JSONDecodeError:
-        # Check for airport codes first
+
+    if not parsed.get("location"):
         for code, city_name in airport_to_city.items():
             if code in user_input:
                 parsed["location"] = city_name
                 break
-        
-        # If no airport code found, try city names
-        if not parsed["location"]:
-            cities = ["new york", "nyc", "manhattan", "los angeles", "la", "chicago", 
-                      "miami", "san francisco", "sf", "boston", "seattle", "denver",
-                      "paris", "london", "tokyo", "bangalore", "mumbai", "delhi"]
-            for city in cities:
-                if city in user_input:
-                    parsed["location"] = city.upper() if len(city) <= 3 else city.title()
-                    break
-        
-        # Extract star rating
+
+    if not parsed.get("location"):
+        cities = ["new york", "nyc", "manhattan", "los angeles", "la", "chicago",
+                  "miami", "san francisco", "sf", "boston", "seattle", "denver",
+                  "paris", "london", "tokyo", "bangalore", "mumbai", "delhi"]
+        for city in cities:
+            if city in user_input:
+                parsed["location"] = city.upper() if len(city) <= 3 else city.title()
+                break
+
+    if not parsed.get("star_rating"):
         for stars in ["5 star", "5-star", "4 star", "4-star", "3 star", "3-star"]:
             if stars in user_input:
                 parsed["star_rating"] = int(stars[0])
                 break
-        
-        # Extract preferences
-        if "luxury" in user_input:
-            parsed["star_rating"] = parsed["star_rating"] or 5
-        if "budget" in user_input:
-            parsed["max_price"] = 150
-        if "pool" in user_input:
-            parsed["amenities"].append("pool")
-        if "gym" in user_input or "fitness" in user_input:
-            parsed["amenities"].append("gym")
-        if "spa" in user_input:
-            parsed["amenities"].append("spa")
-    
+
+    if "luxury" in user_input:
+        parsed["star_rating"] = parsed.get("star_rating") or 5
+    if "budget" in user_input and not parsed.get("max_price"):
+        parsed["max_price"] = 150
+    amenities = parsed.get("amenities") or []
+    if "pool" in user_input and "pool" not in amenities:
+        amenities.append("pool")
+    if ("gym" in user_input or "fitness" in user_input) and "gym" not in amenities:
+        amenities.append("gym")
+    if "spa" in user_input and "spa" not in amenities:
+        amenities.append("spa")
+    parsed["amenities"] = amenities
+    return parsed
+
+
+def parse_request(state: AgentState) -> AgentState:
+    """Parse the user's search request to extract parameters."""
+    log(f"{Colors.BOLD}Parsing request...{Colors.END}", Colors.CYAN)
+
+    parsed = {
+        "location": None,
+        "star_rating": None,
+        "max_price": None,
+        "amenities": [],
+        "check_in": None,
+        "check_out": None,
+    }
+
+    airport_to_city = {
+        "sfo": "San Francisco", "jfk": "New York", "lga": "New York", "ewr": "New York",
+        "lax": "Los Angeles", "ord": "Chicago", "mia": "Miami", "bos": "Boston",
+        "sea": "Seattle", "den": "Denver", "blr": "Bangalore", "del": "Delhi",
+        "bom": "Mumbai", "cdg": "Paris", "lhr": "London", "nrt": "Tokyo", "hnd": "Tokyo"
+    }
+
+    data = None
+    try:
+        loaded = json.loads(state["user_input"])
+        if isinstance(loaded, dict):
+            data = loaded
+    except (json.JSONDecodeError, TypeError):
+        data = None
+
+    if data is not None:
+        parsed["location"] = data.get("location")
+        parsed["star_rating"] = data.get("star_rating")
+        parsed["max_price"] = data.get("max_price")
+        parsed["amenities"] = data.get("amenities") or []
+        parsed["check_in"] = data.get("check_in")
+        parsed["check_out"] = data.get("check_out")
+
+        if parsed["location"]:
+            location_lower = str(parsed["location"]).lower()
+            if location_lower in airport_to_city:
+                parsed["location"] = airport_to_city[location_lower]
+
+        if not parsed["location"] and data.get("query"):
+            parsed = _parse_nl_hotel_query(str(data["query"]), parsed)
+    else:
+        parsed = _parse_nl_hotel_query(state["user_input"], parsed)
+
     state["parsed_request"] = parsed
     log(f"  Location: {parsed.get('location') or 'Any'}, Stars: {parsed.get('star_rating') or 'Any'}", Colors.CYAN)
     log(f"  Max price: ${parsed.get('max_price') or 'No limit'}, Amenities: {parsed.get('amenities') or 'Any'}", Colors.CYAN)
@@ -231,36 +256,19 @@ def evaluate_with_llm(state: AgentState) -> AgentState:
 
 
 def format_response(state: AgentState) -> AgentState:
-    """Format the final response for the user."""
-    hotels = state["assessed_hotels"]
-    
+    """Build a flights-style result dict (status, results, top_recommendation, reasoning)."""
+    hotels = state.get("assessed_hotels") or []
+
     if not hotels:
-        state["final_response"] = json.dumps({
-            "status": "no_results",
-            "message": "No hotels found matching your criteria",
-            "results": []
-        }, indent=2)
+        state["response"] = {
+            "status": "success",
+            "results": [],
+            "top_recommendation": None,
+            "reasoning": "No hotels found matching your criteria",
+        }
         return state
-    
-    # Build human-readable response
-    lines = [f"Found {len(hotels)} hotel(s):\n"]
-    
-    for i, hotel in enumerate(hotels, 1):
-        rec_marker = " [RECOMMENDED]" if hotel.get("recommended") else ""
-        lines.append(f"{i}. {hotel['name']} - ${hotel['price_per_night']}/night{rec_marker}")
-        lines.append(f"   Location: {hotel.get('city', hotel.get('location', 'N/A'))}")
-        lines.append(f"   Star Rating: {'*' * hotel.get('star_rating', 0)} ({hotel.get('star_rating', 0)}-star)")
-        lines.append(f"   Guest Rating: {hotel.get('rating', 'N/A')}/5 ({hotel.get('review_count', 0)} reviews)")
-        lines.append(f"   Amenities: {', '.join(hotel.get('amenities', []))}")
-        lines.append(f"   Score: {hotel.get('score', 'N/A')}/10")
-        lines.append(f"   Assessment: {hotel.get('assessment', 'N/A')}\n")
-    
-    # Add reasoning
-    if state.get("reasoning"):
-        lines.append(f"\n>> Reasoning: {state['reasoning']}")
-    
-    # Add raw JSON for programmatic access
-    result_json = {
+
+    state["response"] = {
         "status": "success",
         "results": [
             {
@@ -283,10 +291,6 @@ def format_response(state: AgentState) -> AgentState:
         "top_recommendation": state.get("top_recommendation"),
         "reasoning": state.get("reasoning", ""),
     }
-    
-    lines.append(f"\n---\nRaw JSON:\n{json.dumps(result_json, indent=2)}")
-    
-    state["final_response"] = "\n".join(lines)
     return state
 
 
@@ -314,27 +318,33 @@ def create_graph() -> StateGraph:
 workflow = create_graph()
 
 
-def process_hotel_request(user_input: str) -> str:
+def process_hotel_request(request: dict) -> dict:
     """
     Process a hotel search request through the LangGraph workflow.
-    
+
     Args:
-        user_input: The user's search query
-        
+        request: Dictionary with search parameters (location, star_rating, query, ...)
+
     Returns:
-        Formatted response with hotel options and assessments
+        Dictionary with status, results, top_recommendation, and reasoning
     """
     log(f"{Colors.HEADER}{Colors.BOLD}[HOTELS] INCOMING REQUEST{Colors.END}", Colors.HEADER)
-    log(f"Request: {user_input[:100]}{'...' if len(user_input) > 100 else ''}", Colors.CYAN)
-    
+    log(f"Request: {request}", Colors.CYAN)
+
     initial_state: AgentState = {
-        "user_input": user_input,
+        "user_input": json.dumps(request),
         "parsed_request": None,
         "raw_hotels": [],
         "assessed_hotels": [],
-        "final_response": "",
+        "top_recommendation": None,
+        "reasoning": "",
+        "response": None,
     }
-    
+
     result = workflow.invoke(initial_state)
     log(f"{Colors.BOLD}[OK] Request complete{Colors.END}", Colors.GREEN)
-    return result["final_response"]
+    return result.get("response") or {
+        "status": "error",
+        "error": "Hotel search produced no response",
+        "results": [],
+    }

@@ -26,13 +26,13 @@ export interface ParseResult {
     entities: Entity[];
     clarifications: Clarification[];
     rawQuery: string;
-    isComplete: boolean; // true if has origin + destination + date + passengers
+    isComplete: boolean; // true if origin and destination are present
 }
 
 export interface SearchIntent {
     origin: string;
     destination: string;
-    departureDate: string;
+    departureDate?: string;
     returnDate?: string;
     passengers: number;
     cabinClass?: "economy" | "business" | "first";

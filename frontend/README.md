@@ -30,10 +30,9 @@ A conversational, NLP-first React frontend for the A2A Travel Planner. Features 
 
 ### Trip Building
 
-- **Compare results**: Browse flights, hotels, cars in organized tabs
-- **Build itinerary**: Add/remove items with instant price totals
-- **Service-by-service booking**: Visual progress for each service during checkout
-- **Retry on failure**: Easy recovery if a booking step fails
+- **Compare results**: Browse flights, hotels, cars in organized tabs; recommended badge, score, and assessment from each specialist agent
+- **Build itinerary**: One flight, one hotel, and one car at a time (adding replaces the same type)
+- **Simulated booking**: Demo checkout with no payment or confirmation email
 
 ## Getting Started
 
@@ -172,21 +171,37 @@ All animations respect `prefers-reduced-motion`:
 
 ## API Integration
 
-The frontend sends natural language to the orchestrator via A2A JSON-RPC:
+The React app sends a **JSON SearchParams envelope** as A2A message text (not natural-language `buildSearchQuery`). Dates are omitted when unknown:
 
-```typescript
-POST /api
+```json
 {
-  "jsonrpc": "2.0",
-  "method": "message/send",
-  "params": {
-    "message": {
-      "role": "user",
-      "parts": [{ "kind": "text", "text": "BLR to SFO next Friday, 2 adults" }]
-    }
-  }
+  "origin": "BLR",
+  "destination": "SFO",
+  "departureDate": "2026-08-21",
+  "returnDate": "2026-09-04",
+  "passengers": 1,
+  "cabinClass": "economy",
+  "hotelStyle": "mid-range",
+  "carType": "compact",
+  "rawQuery": "BLR to SFO next Friday..."
 }
 ```
+
+The orchestrator responds with a JSON envelope keyed by category:
+
+```json
+{
+  "flights": { "status": "success", "results": [] },
+  "hotels": { "status": "success", "results": [] },
+  "cars": { "status": "success", "results": [] }
+}
+```
+
+`parseOrchestratorResponse` uses `JSON.parse` on that envelope and maps service fields (including `score`, `recommended`, `assessment`). Hotel `totalPrice` and car `totalPrice` use trip length: `returnDate − departureDate` (minimum 1 night/day). Leftover markdown from older sessions is scraped as a fallback so the UI does not crash.
+
+Search requires origin and destination only; a date is optional. Results live at `/results?origin=BLR&destination=SFO&...` with the full payload in `sessionStorage`.
+
+External A2A clients may still send natural language; that path is handled by the orchestrator, not this UI.
 
 ## Testing
 

@@ -2,25 +2,23 @@
 LLM Integration Module for Cars Service
 
 This module provides the LLM configuration for CrewAI.
+Current CrewAI requires a model string or crewai.LLM (not LangChain ChatOpenAI).
 """
 import os
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from crewai import LLM
 
 load_dotenv()
 
 
-def get_llm() -> ChatOpenAI:
+def get_llm() -> LLM:
     """
-    Get the configured LLM instance for CrewAI.
-    
-    CrewAI uses LangChain's ChatOpenAI under the hood.
-    
-    Returns:
-        ChatOpenAI instance configured with API key and model
+    Get a CrewAI-compatible LLM.
+
+    Honors OPENAI_MODEL from the environment (e.g. gpt-5.4-mini).
     """
-    return ChatOpenAI(
+    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    return LLM(
+        model=model,
         api_key=os.getenv("OPENAI_API_KEY"),
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        temperature=0.7,
     )

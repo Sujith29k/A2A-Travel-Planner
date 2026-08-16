@@ -9,4 +9,5 @@ export {
     parseQuery,
     entitiesToIntent,
     buildQueryFromEntities,
+    hasOriginAndDestination,
 } from "./parseQuery";

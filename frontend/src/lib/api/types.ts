@@ -45,8 +45,13 @@ export interface SendMessageResult extends A2AMessage {
     kind: "message";
 }
 
-// Parsed response types
-export interface Flight {
+export interface RankedOption {
+    score?: number;
+    recommended?: boolean;
+    assessment?: string;
+}
+
+export interface Flight extends RankedOption {
     id: string;
     airline: string;
     flightNumber: string;
@@ -59,7 +64,7 @@ export interface Flight {
     stops: number;
 }
 
-export interface Hotel {
+export interface Hotel extends RankedOption {
     id: string;
     name: string;
     location: string;
@@ -70,7 +75,7 @@ export interface Hotel {
     nights: number;
 }
 
-export interface Car {
+export interface Car extends RankedOption {
     id: string;
     company: string;
     model: string;
@@ -93,10 +98,12 @@ export interface TravelSearchResults {
 export interface SearchParams {
     origin: string;
     destination: string;
-    departureDate: string;
+    departureDate?: string;
     returnDate?: string;
     passengers: number;
     cabinClass?: "economy" | "business" | "first";
+    hotelStyle?: string;
     hotelRooms?: number;
     carType?: string;
+    rawQuery?: string;
 }

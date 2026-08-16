@@ -1,5 +1,5 @@
 # A2A SDK with HTTP server dependencies
-a2a-sdk[http-server]>=0.2.5
+a2a-sdk[http-server]==0.3.26
 
 # Server
 uvicorn>=0.34.0

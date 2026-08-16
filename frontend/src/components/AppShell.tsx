@@ -3,6 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils/cn";
 import { ItineraryTray } from "./ItineraryTray";
 import { useItineraryStore } from "@/features/itinerary/useItinerary";
+import {
+    hasSearchSession,
+    loadSearchParams,
+    resultsPath,
+} from "@/features/search/searchSession";
 import wordmarkUrl from "@/assets/wordmark.svg";
 
 interface AppShellProps {
@@ -13,6 +18,11 @@ export default function AppShell({ children }: AppShellProps) {
     const location = useLocation();
     const items = useItineraryStore((state) => state.items);
     const showTray = items.length > 0 && location.pathname !== "/";
+    const urlHasTrip =
+        location.pathname === "/results" &&
+        Boolean(new URLSearchParams(location.search).get("origin"));
+    const showResultsNav = urlHasTrip || hasSearchSession();
+    const resultsHref = resultsPath(loadSearchParams());
 
     return (
         <div className="min-h-screen flex flex-col bg-paper">
@@ -58,12 +68,14 @@ export default function AppShell({ children }: AppShellProps) {
                             <NavLink to="/" current={location.pathname === "/"}>
                                 Search
                             </NavLink>
-                            <NavLink
-                                to="/results"
-                                current={location.pathname === "/results"}
-                            >
-                                Results
-                            </NavLink>
+                            {showResultsNav && (
+                                <NavLink
+                                    to={resultsHref}
+                                    current={location.pathname === "/results"}
+                                >
+                                    Results
+                                </NavLink>
+                            )}
                             {items.length > 0 && (
                                 <Link
                                     to="/results"

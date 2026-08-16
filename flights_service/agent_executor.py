@@ -57,8 +57,11 @@ class FlightsAgentExecutor(AgentExecutor):
             await event_queue.enqueue_event(new_agent_text_message(response_text))
             
         except Exception as e:
-            # Handle any errors gracefully
-            error_message = f"Error processing flight search: {str(e)}"
+            error_message = json.dumps({
+                "status": "error",
+                "error": f"Error processing flight search: {str(e)}",
+                "results": [],
+            })
             await event_queue.enqueue_event(new_agent_text_message(error_message))
     
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
@@ -70,44 +73,9 @@ class FlightsAgentExecutor(AgentExecutor):
         raise Exception("Cancellation not supported for flight search")
     
     def _format_response(self, result: dict) -> str:
-        """
-        Format the flight search result as a readable response.
-        
-        Args:
-            result: The result dictionary from process_flight_request
-            
-        Returns:
-            A formatted string response
-        """
-        if result.get("status") == "error":
-            return f"Error: {result.get('error', 'Unknown error')}"
-        
-        flights = result.get("results", [])
-        reasoning = result.get("reasoning", "")
-        
-        if not flights:
-            return f"No flights found.\n\n{reasoning}"
-        
-        # Build a formatted response
-        lines = [f"Found {len(flights)} flight(s):\n"]
-        
-        for i, flight in enumerate(flights[:5], 1):  # Show top 5
-            recommended = " [RECOMMENDED]" if flight.get("recommended") else ""
-            lines.append(
-                f"{i}. {flight['carrier']} - ${flight['price']}{recommended}\n"
-                f"   {flight['origin']} → {flight['destination']}\n"
-                f"   Departure: {flight['departure_time']}, "
-                f"Stops: {flight['stops']}, Class: {flight['travel_class']}\n"
-                f"   Score: {flight.get('score', 'N/A')}/10"
-            )
-            if flight.get("assessment"):
-                lines.append(f"   Assessment: {flight['assessment']}")
-            lines.append("")
-        
-        if reasoning:
-            lines.append(f"\n>> Reasoning: {reasoning}")
-        
-        # Also include the raw JSON for programmatic access
-        lines.append(f"\n---\nRaw JSON:\n{json.dumps(result, indent=2)}")
-        
-        return "\n".join(lines)
+        """Serialize the flight search result as JSON (including error dicts)."""
+        if not isinstance(result, dict):
+            result = {"status": "error", "error": str(result), "results": []}
+        if result.get("status") == "error" and "results" not in result:
+            result = {**result, "results": []}
+        return json.dumps(result)

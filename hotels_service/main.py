@@ -27,7 +27,7 @@ def create_agent_card() -> AgentCard:
                 id="search_hotels",
                 name="Search Hotels",
                 description="Search for hotels by location, dates, and preferences. Returns assessed options with scores and recommendations.",
-                tags=["hotels", "accommodation", "travel", "booking"],
+                tags=["hotel", "hotels", "accommodation", "travel", "booking"],
                 examples=[
                     "Find hotels in New York for 3 nights",
                     "Search for luxury hotels in Paris",

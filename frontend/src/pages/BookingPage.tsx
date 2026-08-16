@@ -16,6 +16,10 @@ import {
 import { EmptyItineraryState } from "@/components/EmptyState";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils/cn";
+import {
+    loadSearchParams,
+    resultsPath,
+} from "@/features/search/searchSession";
 
 type BookingStatus = "review" | "processing" | "confirmed" | "failed";
 type ServiceStatus = "pending" | "processing" | "success" | "failed";
@@ -82,42 +86,24 @@ export default function BookingPage() {
         if (hasHotels) services.push("hotels");
         if (hasCars) services.push("cars");
 
-        let failed = false;
-
         for (const service of services) {
             setServiceProgress((prev) => ({
                 ...prev,
                 [service]: "processing",
             }));
             await new Promise((resolve) => setTimeout(resolve, 1200));
-
-            // 95% success per service
-            if (Math.random() > 0.05) {
-                setServiceProgress((prev) => ({
-                    ...prev,
-                    [service]: "success",
-                }));
-            } else {
-                setServiceProgress((prev) => ({
-                    ...prev,
-                    [service]: "failed",
-                }));
-                failed = true;
-                break;
-            }
+            setServiceProgress((prev) => ({
+                ...prev,
+                [service]: "success",
+            }));
         }
 
         await new Promise((resolve) => setTimeout(resolve, 500));
 
-        if (!failed) {
-            const confirmation = `CONF-${Date.now().toString(36).toUpperCase()}`;
-            setConfirmationNumber(confirmation);
-            setStatus("confirmed");
-            toast.success("Booking confirmed!");
-        } else {
-            setStatus("failed");
-            toast.error("Booking failed. Please try again.");
-        }
+        const confirmation = `CONF-${Date.now().toString(36).toUpperCase()}`;
+        setConfirmationNumber(confirmation);
+        setStatus("confirmed");
+        toast.success("Simulated reservation saved");
     };
 
     const handleStartOver = () => {
@@ -142,7 +128,7 @@ export default function BookingPage() {
             <header className="mb-8 animate-fadeUp">
                 {status === "review" && (
                     <Link
-                        to="/results"
+                        to={resultsPath(loadSearchParams())}
                         className="inline-flex items-center gap-1.5 text-sm text-ink/60 hover:text-primary transition-colors mb-4"
                     >
                         <svg
@@ -162,13 +148,16 @@ export default function BookingPage() {
                     </Link>
                 )}
                 <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">
-                    {status === "review" && "Review Your Trip"}
-                    {status === "processing" && "Booking in Progress"}
-                    {status === "confirmed" && "Trip Confirmed!"}
+                    {status === "review" && "Review Simulated Reservation"}
+                    {status === "processing" && "Saving Reservation"}
+                    {status === "confirmed" && "Simulation Complete"}
                     {status === "failed" && "Booking Issue"}
                 </h1>
-                {bookingId && status === "review" && (
-                    <p className="text-ink/60 mt-2">Reference: {bookingId}</p>
+                {status === "review" && (
+                    <p className="text-ink/60 mt-2">
+                        Demo only — nothing is booked with a real provider.
+                        {bookingId ? ` Reference: ${bookingId}` : ""}
+                    </p>
                 )}
             </header>
 
@@ -217,11 +206,10 @@ export default function BookingPage() {
                         </svg>
                     </div>
                     <p className="text-lg text-ink">
-                        Confirming your reservations...
+                        Saving your simulated reservation...
                     </p>
                     <p className="text-sm text-ink/60 mt-2">
-                        Communicating with our travel partners. This may take a
-                        moment.
+                        This demo does not contact live booking systems.
                     </p>
                 </article>
             )}
@@ -250,11 +238,10 @@ export default function BookingPage() {
                         </svg>
                     </div>
                     <h2 className="text-xl font-semibold text-ink mb-2">
-                        All Set!
+                        Simulated reservation saved
                     </h2>
                     <p className="text-ink/60 mb-4">
-                        Your trip has been confirmed. A confirmation email will
-                        be sent shortly.
+                        This is a demo confirmation. No real booking was made.
                     </p>
                     {confirmationNumber && (
                         <div className="inline-block bg-white px-4 py-3 rounded-xl border border-ink/5 shadow-soft">
@@ -301,8 +288,8 @@ export default function BookingPage() {
                         Something Went Wrong
                     </h2>
                     <p className="text-ink/60 mb-4">
-                        We couldn't complete your booking. Your payment method
-                        was not charged.
+                        The simulated reservation could not be saved. Try again
+                        when you are ready.
                     </p>
                     <div className="flex gap-3 justify-center">
                         <Button onClick={() => setStatus("review")}>
@@ -364,11 +351,10 @@ export default function BookingPage() {
                                 className="w-full"
                                 onClick={handleConfirm}
                             >
-                                Confirm Booking
+                                Confirm simulated reservation
                             </Button>
                             <p className="text-xs text-ink/40 text-center mt-3">
-                                By confirming, you agree to our Terms of Service
-                                and Privacy Policy.
+                                Demo only — no payment is collected.
                             </p>
                         </div>
                     </>
@@ -392,7 +378,7 @@ export default function BookingPage() {
                         </ul>
                         <div className="flex items-center justify-between mt-4 pt-4 border-t border-ink/5">
                             <span className="font-medium text-ink">
-                                Total Paid
+                                Simulated total
                             </span>
                             <span className="text-xl font-semibold text-ink">
                                 ${getTotal().toLocaleString()}

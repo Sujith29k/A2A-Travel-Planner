@@ -178,44 +178,42 @@ def process_car_request(request: dict) -> dict:
     
     # Use CrewAI to evaluate the cars
     log(f"{Colors.BOLD}Running CrewAI evaluation...{Colors.END}", Colors.YELLOW)
-    llm = get_llm()
-    car_analyst = Agent(
-        role="Car Rental Analyst",
-        goal="Evaluate rental car options and provide recommendations",
-        backstory="""You are an expert travel advisor. Evaluate each car option 
+    try:
+        llm = get_llm()
+        car_analyst = Agent(
+            role="Car Rental Analyst",
+            goal="Evaluate rental car options and provide recommendations",
+            backstory="""You are an expert travel advisor. Evaluate each car option 
         considering price, vehicle type, company reputation, and traveler needs.
         Provide scores (1-10) and clear recommendations.""",
-        verbose=False,
-        allow_delegation=False,
-        llm=llm,
-    )
-    
-    # Create evaluation task
-    evaluation_task = Task(
-        description=CAR_EVALUATION_PROMPT.format(
-            cars_json=json.dumps(cars, indent=2),
-            location=location or "Any",
-            vehicle_type=vehicle_type or "Any",
-            max_price=max_price or "No limit"
-        ),
-        expected_output="""A JSON object with the structure:
+            verbose=False,
+            allow_delegation=False,
+            llm=llm,
+        )
+
+        evaluation_task = Task(
+            description=CAR_EVALUATION_PROMPT.format(
+                cars_json=json.dumps(cars, indent=2),
+                location=location or "Any",
+                vehicle_type=vehicle_type or "Any",
+                max_price=max_price or "No limit"
+            ),
+            expected_output="""A JSON object with the structure:
         {
             "cars": [{"id": "...", "score": 8, "assessment": "...", "recommended": true}],
             "top_recommendation": "car_id",
             "reasoning": "Overall explanation"
         }""",
-        agent=car_analyst,
-    )
-    
-    crew = Crew(
-        agents=[car_analyst],
-        tasks=[evaluation_task],
-        process=Process.sequential,
-        verbose=False,
-    )
-    
-    try:
-        # Run the crew
+            agent=car_analyst,
+        )
+
+        crew = Crew(
+            agents=[car_analyst],
+            tasks=[evaluation_task],
+            process=Process.sequential,
+            verbose=False,
+        )
+
         result = crew.kickoff()
         
         # Parse the result

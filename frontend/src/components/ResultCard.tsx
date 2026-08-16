@@ -104,6 +104,36 @@ function FeatureBadge({ children }: { children: React.ReactNode }) {
     );
 }
 
+/** Agent ranking: recommended badge, score, one-line assessment */
+function RankingMeta({
+    recommended,
+    score,
+    assessment,
+}: {
+    recommended?: boolean;
+    score?: number;
+    assessment?: string;
+}) {
+    if (!recommended && score == null && !assessment) return null;
+    return (
+        <div className="mt-2 flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+                {recommended && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal/10 text-teal">
+                        Recommended
+                    </span>
+                )}
+                {score != null && (
+                    <span className="text-xs text-ink/50">Score {score}/10</span>
+                )}
+            </div>
+            {assessment && (
+                <p className="text-sm text-ink/60 line-clamp-1">{assessment}</p>
+            )}
+        </div>
+    );
+}
+
 /** Star rating display */
 function StarRating({ rating, max = 5 }: { rating: number; max?: number }) {
     return (
@@ -170,6 +200,11 @@ function FlightContent({
                         </>
                     )}
                 </p>
+                <RankingMeta
+                    recommended={flight.recommended}
+                    score={flight.score}
+                    assessment={flight.assessment}
+                />
             </div>
 
             {/* Price + Action */}
@@ -220,14 +255,25 @@ function HotelContent({
                         ))}
                     </div>
                 )}
+                <RankingMeta
+                    recommended={hotel.recommended}
+                    score={hotel.score}
+                    assessment={hotel.assessment}
+                />
             </div>
 
             {/* Price + Action */}
             <div className="flex-shrink-0 text-right">
                 <p className="text-xl font-semibold text-ink">
-                    ${hotel.pricePerNight.toLocaleString()}
+                    ${hotel.totalPrice.toLocaleString()}
                 </p>
-                <p className="text-xs text-ink/50">per night</p>
+                <p className="text-xs text-ink/50">
+                    {hotel.nights} night{hotel.nights === 1 ? "" : "s"}
+                    {hotel.nights > 1 && (
+                        <> · ${hotel.pricePerNight.toLocaleString()}/night</>
+                    )}
+                    {hotel.nights === 1 && " · per night"}
+                </p>
                 <AddButton onClick={onAdd} isAdded={isAdded} className="mt-1" />
             </div>
         </div>
@@ -268,14 +314,25 @@ function CarContent({
                         ))}
                     </div>
                 )}
+                <RankingMeta
+                    recommended={car.recommended}
+                    score={car.score}
+                    assessment={car.assessment}
+                />
             </div>
 
             {/* Price + Action */}
             <div className="flex-shrink-0 text-right">
                 <p className="text-xl font-semibold text-ink">
-                    ${car.pricePerDay.toLocaleString()}
+                    ${car.totalPrice.toLocaleString()}
                 </p>
-                <p className="text-xs text-ink/50">per day</p>
+                <p className="text-xs text-ink/50">
+                    {car.days} day{car.days === 1 ? "" : "s"}
+                    {car.days > 1 && (
+                        <> · ${car.pricePerDay.toLocaleString()}/day</>
+                    )}
+                    {car.days === 1 && " · per day"}
+                </p>
                 <AddButton onClick={onAdd} isAdded={isAdded} className="mt-1" />
             </div>
         </div>
@@ -345,6 +402,10 @@ export function ResultCard({ type, data }: ResultCardProps) {
             return;
         }
 
+        const replacing = items.some(
+            (item) => item.type === type && item.id !== data.id,
+        );
+
         if (type === "flight") {
             const flight = data as Flight;
             addItem({
@@ -392,7 +453,9 @@ export function ResultCard({ type, data }: ResultCardProps) {
         }
 
         toast.success(
-            `${type.charAt(0).toUpperCase() + type.slice(1)} added to itinerary`,
+            replacing
+                ? `Replaced the ${type} in your itinerary`
+                : `${type.charAt(0).toUpperCase() + type.slice(1)} added to itinerary`,
         );
     };
 

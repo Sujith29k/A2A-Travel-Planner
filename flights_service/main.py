@@ -28,7 +28,7 @@ def create_agent_card() -> AgentCard:
         id="search_flights",
         name="Search Flights",
         description="Find and evaluate flight options between airports with intelligent recommendations",
-        tags=["flights", "travel", "search", "booking"],
+        tags=["flight", "flights", "travel", "search", "booking"],
         examples=[
             "Find flights from JFK to LAX",
             "Search for business class flights to Miami",

@@ -32,6 +32,35 @@ def log(msg: str, color: str = Colors.CYAN):
         print(f"{color}[Flights]{Colors.END} {safe_msg}")
 
 
+# City names (and aliases) → mock-inventory IATA codes
+CITY_TO_IATA = {
+    "new york": "JFK",
+    "nyc": "JFK",
+    "manhattan": "JFK",
+    "miami": "MIA",
+    "los angeles": "LAX",
+    "la": "LAX",
+    "san francisco": "SFO",
+    "sf": "SFO",
+    "chicago": "ORD",
+    "bangalore": "BLR",
+    "bengaluru": "BLR",
+}
+
+
+def to_iata(value: Optional[str]) -> Optional[str]:
+    """Map a city name to IATA; leave airport codes and unknown values as-is."""
+    if not value:
+        return None
+    raw = str(value).strip()
+    if not raw:
+        return None
+    mapped = CITY_TO_IATA.get(raw.lower())
+    if mapped:
+        return mapped
+    return raw.upper()
+
+
 # Load mock flight data
 def load_flights() -> List[dict]:
     # Use Path to get the correct path relative to this file
@@ -67,9 +96,9 @@ def parse_request(state: FlightSearchState) -> FlightSearchState:
     try:
         request = state["raw_request"]
         
-        # Extract search parameters from the request
-        state["origin"] = request.get("origin", "").upper() or None
-        state["destination"] = request.get("destination", "").upper() or None
+        # Extract search parameters from the request (city names → IATA)
+        state["origin"] = to_iata(request.get("origin") or "")
+        state["destination"] = to_iata(request.get("destination") or "")
         state["travel_class"] = request.get("travel_class", "economy")
         state["num_travelers"] = request.get("num_travelers", 1)
         
